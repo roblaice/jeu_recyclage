@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Grande Aventure des Objets ♻️</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&display=swap');
+
+:root {
+  --c-bg: #0f1923;
+  --c-surface: #1a2a3a;
+  --c-card: #1e3448;
+  --c-border: rgba(255,255,255,.08);
+  --c-plastique: #29b6f6;
+  --c-canette: #ffd740;
+  --c-carton: #a1887f;
+  --c-green: #69f0ae;
+  --c-red: #ff5252;
+  --c-orange: #ff9100;
+  --c-violet: #ce93d8;
+  --c-text: #e8f4f8;
+  --c-muted: #7a9ab5;
+  --radius: 18px;
+  --shadow: 0 8px 32px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--c-bg);
+  color: var(--c-text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ---- Animated background ---- */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 20%, rgba(41,182,246,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 70%, rgba(105,240,174,.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---- UTILITIES ---- */
+.hidden { display: none !important; }
+.screen { position: relative; z-index: 1; }
+
+/* ============================================================
+   SCREEN 1: PRODUCT SELECTION
+   ============================================================ */
+#screen-select {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.hero-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2rem, 6vw, 4rem);
+  text-align: center;
+  background: linear-gradient(135deg, var(--c-plastique), var(--c-green), var(--c-canette));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 2px 12px rgba(41,182,246,.3));
+}
+
+.hero-sub {
+  text-align: center;
+  color: var(--c-muted);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 60px;
+}
+
+.products-grid {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 50px;
+}
+
+.product-card {
+  background: var(--c-card);
+  border: 3px solid var(--c-border);
+  border-radius: 28px;
+  padding: 36px 32px 28px;
+  width: 200px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, border-color .25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.product-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 26px;
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+.product-card[data-product="plastique"]::before { background: radial-gradient(circle at center, rgba(41,182,246,.15), transparent 70%); }
+.product-card[data-product="canette"]::before   { background: radial-gradient(circle at center, rgba(255,215,64,.15), transparent 70%); }
+.product-card[data-product="carton"]::before     { background: radial-gradient(circle at center, rgba(161,136,127,.15), transparent 70%); }
+
+.product-card:hover {
+  transform: translateY(-10px) scale(1.04);
+  box-shadow: var(--shadow);
+}
+.product-card:hover::before { opacity: 1; }
+
+.product-card[data-product="plastique"]:hover { border-color: var(--c-plastique); box-shadow: 0 16px 48px rgba(41,182,246,.3); }
+.product-card[data-product="canette"]:hover   { border-color: var(--c-canette);   box-shadow: 0 16px 48px rgba(255,215,64,.3); }
+.product-card[data-product="carton"]:hover     { border-color: var(--c-carton);    box-shadow: 0 16px 48px rgba(161,136,127,.3); }
+
+.product-card.selected {
+  transform: translateY(-10px) scale(1.06);
+}
+.product-card.selected::before { opacity: 1; }
+.product-card[data-product="plastique"].selected { border-color: var(--c-plastique); box-shadow: 0 20px 60px rgba(41,182,246,.4); }
+.product-card[data-product="canette"].selected   { border-color: var(--c-canette);   box-shadow: 0 20px 60px rgba(255,215,64,.4); }
+.product-card[data-product="carton"].selected     { border-color: var(--c-carton);    box-shadow: 0 20px 60px rgba(161,136,127,.4); }
+
+.product-emoji {
+  font-size: 4rem;
+  display: block;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.3));
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.product-card:hover .product-emoji { transform: scale(1.15) rotate(-5deg); }
+
+.product-name {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  margin-bottom: 6px;
+}
+.product-card[data-product="plastique"] .product-name { color: var(--c-plastique); }
+.product-card[data-product="canette"] .product-name   { color: var(--c-canette); }
+.product-card[data-product="carton"] .product-name     { color: var(--c-carton); }
+
+.product-desc {
+  font-size: .8rem;
+  color: var(--c-muted);
+  font-weight: 600;
+}
+
+.product-info-box {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: 20px;
+  padding: 24px 32px;
+  max-width: 620px;
+  text-align: center;
+  margin-bottom: 36px;
+  transition: all .4s cubic-bezier(.4,0,.2,1);
+  min-height: 80px;
+}
+
+.product-info-box .info-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.product-info-box .info-facts {
+  font-size: .9rem;
+  color: var(--c-muted);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.btn-start {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.3rem;
+  padding: 18px 52px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--c-green), var(--c-plastique));
+  color: #0f1923;
+  letter-spacing: 1px;
+  transition: transform .2s, box-shadow .2s, opacity .2s;
+  box-shadow: 0 8px 30px rgba(105,240,174,.35);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+.btn-start.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.btn-start:hover {
+  transform: scale(1.06) translateY(-2px);
+  box-shadow: 0 12px 40px rgba(105,240,174,.5);
+}
+
+/* ============================================================
+   SCREEN 2: JOURNEY (STEPS)
+   ============================================================ */
+#screen-journey {
+  min-height: 100vh;
+  padding: 24px 20px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* --- Top bar --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.btn-back {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  color: var(--c-text);
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  padding: 10px 20px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.btn-back:hover { background: var(--c-card); border-color: var(--c-muted); }
+
+.progress-bar-wrap {
+  flex: 1;
+  background: var(--c-surface);
+  border-radius: 100px;
+  height: 12px;
+  overflow: hidden;
+  min-width: 100px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--c-plastique), var(--c-green));
+  border-radius: 100px;
+  transition: width .6s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 0 12px rgba(105,240,174,.4);
+}
+
+.progress-label {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  color: var(--c-green);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.score-badge {
+  background: linear-gradient(135deg, var(--c-canette), var(--c-orange));
+  color: #0f1923;
+  font-family: 'Fredoka One', cursive;
+  font-size: .95rem;
+  padding: 8px 18px;
+  border-radius: 100px;
+  flex-shrink: 0;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.score-badge.bump { animation: scoreBump .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes scoreBump {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* --- Stage selector tabs --- */
+.stage-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.stage-tab {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: 100px;
+  padding: 8px 16px;
+  font-family: 'Fredoka One', cursive;
+  font-size: .85rem;
+  color: var(--c-muted);
+  cursor: pointer;
+  transition: all .2s;
+}
+.stage-tab:hover { border-color: var(--c-muted); color: var(--c-text); }
+.stage-tab.active { background: var(--c-green); color: #0f1923; border-color: var(--c-green); }
+.stage-tab.done { border-color: rgba(105,240,174,.4); color: var(--c-green); }
+.stage-tab.done::after { content: ' ✓'; }
+
+/* --- Step cards grid --- */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.step-card {
+  background: var(--c-card);
+  border: 2px solid var(--c-border);
+  border-radius: 16px;
+  padding: 16px 12px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+  position: relative;
+  overflow: hidden;
+}
+.step-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+  border-color: rgba(255,255,255,.2);
+}
+.step-card.active-step {
+  border-color: var(--c-green);
+  box-shadow: 0 0 0 3px rgba(105,240,174,.2);
+}
+.step-card.done-step {
+  background: rgba(105,240,174,.06);
+  border-color: rgba(105,240,174,.25);
+}
+.step-card.done-step::after {
+  content: '✓';
+  position: absolute;
+  top: 6px; right: 10px;
+  color: var(--c-green);
+  font-weight: 900;
+  font-size: .9rem;
+}
+
+.step-num {
+  font-family: 'Fredoka One', cursive;
+  font-size: .7rem;
+  color: var(--c-muted);
+  margin-bottom: 6px;
+}
+.step-emoji { font-size: 1.8rem; margin-bottom: 6px; display: block; }
+.step-title {
+  font-size: .75rem;
+  font-weight: 800;
+  color: var(--c-text);
+  line-height: 1.2;
+}
+.step-stage-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: .65rem;
+  font-weight: 900;
+}
+
+/* --- Step detail panel --- */
+.detail-panel {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 32px;
+  margin-bottom: 24px;
+  animation: slideIn .35s cubic-bezier(.4,0,.2,1);
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.detail-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.detail-emoji-big { font-size: 4rem; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(0,0,0,.3)); }
+.detail-title-block {}
+.detail-step-num { font-size: .8rem; font-weight: 900; color: var(--c-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 2px; }
+.detail-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+}
+.detail-stage-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 100px;
+  font-size: .8rem;
+  font-weight: 900;
+}
+
+.detail-body {
+  font-size: .97rem;
+  line-height: 1.75;
+  color: #c8dde8;
+  margin-bottom: 20px;
+}
+
+/* Clickable hotspots */
+.detail-hotspots {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.hotspot {
+  background: rgba(41,182,246,.1);
+  border: 2px solid rgba(41,182,246,.25);
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 700;
+  transition: all .2s;
+  position: relative;
+}
+.hotspot:hover { background: rgba(41,182,246,.2); border-color: rgba(41,182,246,.6); transform: scale(1.03); }
+.hotspot .hs-icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+.hotspot .hs-label { color: var(--c-plastique); }
+.hotspot .hs-reveal {
+  display: none;
+  margin-top: 8px;
+  font-size: .8rem;
+  color: var(--c-text);
+  border-top: 1px solid rgba(255,255,255,.1);
+  padding-top: 8px;
+  line-height: 1.5;
+}
+.hotspot.revealed { background: rgba(105,240,174,.1); border-color: rgba(105,240,174,.4); }
+.hotspot.revealed .hs-label { color: var(--c-green); }
+.hotspot.revealed .hs-reveal { display: block; }
+.hotspot.revealed .hs-icon { animation: popIn .3s cubic-bezier(.34,1.56,.64,1); }
+@keyframes popIn { from { transform: scale(0.5); } to { transform: scale(1); } }
+
+/* Nav buttons */
+.detail-nav {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.btn-nav {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  padding: 12px 28px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-prev { background: var(--c-card); color: var(--c-text); border: 2px solid var(--c-border); }
+.btn-prev:hover { border-color: var(--c-muted); }
+.btn-quiz { background: linear-gradient(135deg, #ff9100, #ffd740); color: #0f1923; box-shadow: 0 6px 20px rgba(255,145,0,.3); }
+.btn-quiz:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(255,145,0,.45); }
+.btn-next { background: linear-gradient(135deg, var(--c-green), var(--c-plastique)); color: #0f1923; box-shadow: 0 6px 20px rgba(105,240,174,.3); }
+.btn-next:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(105,240,174,.45); }
+
+/* ============================================================
+   QUIZ MODAL
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.75);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn .25s ease;
+}
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+.modal-box {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: 24px;
+  padding: 36px;
+  max-width: 580px;
+  width: 100%;
+  animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
+  position: relative;
+}
+@keyframes modalIn { from { transform: scale(.85) translateY(20px); opacity:0; } to { transform: scale(1) translateY(0); opacity:1; } }
+
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: var(--c-card);
+  border: none;
+  color: var(--c-muted);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: all .2s;
+}
+.modal-close:hover { background: var(--c-red); color: #fff; }
+
+.modal-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.4rem;
+  margin-bottom: 6px;
+  color: var(--c-canette);
+}
+.modal-question {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.quiz-option {
+  background: var(--c-card);
+  border: 2px solid var(--c-border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--c-text);
+  text-align: left;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quiz-option .opt-letter {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--c-surface);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fredoka One', cursive;
+  font-size: .9rem;
+  color: var(--c-muted);
+  flex-shrink: 0;
+  transition: all .2s;
+}
+.quiz-option:hover:not(.answered) { border-color: rgba(255,255,255,.3); transform: translateX(4px); }
+.quiz-option:hover:not(.answered) .opt-letter { background: var(--c-plastique); color: #0f1923; }
+.quiz-option.correct { border-color: var(--c-green); background: rgba(105,240,174,.1); }
+.quiz-option.correct .opt-letter { background: var(--c-green); color: #0f1923; }
+.quiz-option.wrong   { border-color: var(--c-red); background: rgba(255,82,82,.1); opacity: .7; }
+.quiz-option.wrong .opt-letter { background: var(--c-red); color: #fff; }
+
+.quiz-feedback {
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: .9rem;
+  margin-bottom: 16px;
+  display: none;
+  animation: slideIn .3s ease;
+  line-height: 1.5;
+}
+.quiz-feedback.show { display: block; }
+.quiz-feedback.success { background: rgba(105,240,174,.15); border: 2px solid rgba(105,240,174,.4); color: var(--c-green); }
+.quiz-feedback.fail    { background: rgba(255,82,82,.12);   border: 2px solid rgba(255,82,82,.35);   color: #ff8a80; }
+
+.modal-btn-continue {
+  width: 100%;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  padding: 14px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--c-green), var(--c-plastique));
+  color: #0f1923;
+  display: none;
+  transition: all .2s;
+}
+.modal-btn-continue.show { display: block; }
+.modal-btn-continue:hover { transform: scale(1.03); box-shadow: 0 8px 28px rgba(105,240,174,.4); }
+
+/* ============================================================
+   MINI-GAME: SORTING DRAG & DROP
+   ============================================================ */
+.minigame-btn {
+  background: linear-gradient(135deg, var(--c-violet), #9c27b0);
+  color: #fff;
+  font-family: 'Fredoka One', cursive;
+  font-size: .95rem;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(156,39,176,.3);
+  transition: all .2s;
+  margin-top: 8px;
+}
+.minigame-btn:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(156,39,176,.45); }
+
+/* Sort game */
+.sort-game {
+  padding: 0;
+}
+.sort-intro { font-size: .9rem; color: var(--c-muted); margin-bottom: 20px; font-weight: 600; }
+.sort-items {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--c-card);
+  border-radius: 14px;
+  min-height: 80px;
+}
+.sort-item {
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: grab;
+  font-size: .9rem;
+  font-weight: 800;
+  display: flex; align-items: center; gap: 8px;
+  transition: all .2s;
+  user-select: none;
+}
+.sort-item:hover { border-color: rgba(255,255,255,.3); transform: scale(1.05); }
+.sort-item.dragging { opacity: .4; transform: scale(.95); cursor: grabbing; }
+.sort-item.placed { opacity: .4; pointer-events: none; }
+
+.bins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.bin {
+  background: var(--c-card);
+  border: 3px dashed var(--c-border);
+  border-radius: 16px;
+  padding: 16px 12px;
+  text-align: center;
+  min-height: 120px;
+  transition: all .2s;
+  position: relative;
+}
+.bin.drag-over { border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.05); transform: scale(1.02); }
+.bin.correct-drop { border-color: var(--c-green); background: rgba(105,240,174,.08); }
+.bin.wrong-drop   { border-color: var(--c-red);   background: rgba(255,82,82,.08); animation: shake .3s; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}
+}
+.bin-label { font-family: 'Fredoka One', cursive; font-size: 1.1rem; margin-bottom: 6px; }
+.bin-sub   { font-size: .75rem; color: var(--c-muted); font-weight: 700; }
+.bin-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; justify-content: center; }
+.bin-placed {
+  background: rgba(105,240,174,.15);
+  border: 1px solid rgba(105,240,174,.3);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: .75rem;
+  font-weight: 800;
+  color: var(--c-green);
+}
+
+.sort-score {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  text-align: center;
+  padding: 14px;
+  margin-top: 16px;
+  border-radius: 12px;
+  display: none;
+}
+.sort-score.show { display: block; }
+.sort-score.win  { background: rgba(105,240,174,.15); color: var(--c-green); }
+.sort-score.partial { background: rgba(255,145,0,.12); color: var(--c-orange); }
+
+/* ============================================================
+   MEMORY GAME
+   ============================================================ */
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mem-card {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--c-card);
+  border: 2px solid var(--c-border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), background .2s, border-color .2s;
+  user-select: none;
+  position: relative;
+}
+.mem-card:hover:not(.flipped):not(.matched) { transform: scale(1.06); border-color: rgba(255,255,255,.2); }
+.mem-card.flipped { background: var(--c-surface); border-color: rgba(255,255,255,.2); transform: rotateY(180deg); }
+.mem-card.matched { background: rgba(105,240,174,.12); border-color: rgba(105,240,174,.4); animation: matchPop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes matchPop { 0%{transform:scale(1)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+
+.mem-card-back {
+  position: absolute;
+  font-size: 1.8rem;
+  transition: opacity .1s;
+}
+.mem-card-front { color: var(--c-border); font-size: 1.4rem; }
+
+.memory-status {
+  text-align: center;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  color: var(--c-muted);
+  margin-bottom: 12px;
+}
+
+/* ============================================================
+   TOAST / FEEDBACK
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--c-card);
+  border: 2px solid var(--c-border);
+  border-radius: 100px;
+  padding: 14px 28px;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  color: var(--c-text);
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  z-index: 200;
+  opacity: 0;
+  transition: all .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.toast.success { border-color: var(--c-green); color: var(--c-green); }
+.toast.error   { border-color: var(--c-red);   color: #ff8a80; }
+.toast.info    { border-color: var(--c-plastique); color: var(--c-plastique); }
+
+/* ============================================================
+   VICTORY SCREEN
+   ============================================================ */
+#screen-victory {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.victory-emoji {
+  font-size: 6rem;
+  margin-bottom: 20px;
+  animation: bounce 1s infinite alternate;
+}
+@keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-16px)} }
+
+.victory-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  background: linear-gradient(135deg, var(--c-canette), var(--c-green));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 12px;
+}
+.victory-sub {
+  font-size: 1.1rem;
+  color: var(--c-muted);
+  max-width: 500px;
+  margin-bottom: 30px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.victory-score {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2.2rem;
+  color: var(--c-canette);
+  margin-bottom: 30px;
+}
+.victory-diploma {
+  background: linear-gradient(135deg, #2E7D32, #66BB6A);
+  border-radius: 20px;
+  padding: 24px 40px;
+  margin-bottom: 36px;
+  box-shadow: 0 12px 40px rgba(46,125,50,.4);
+  max-width: 400px;
+  width: 100%;
+}
+.diploma-line1 { font-size: .85rem; font-weight: 900; color: rgba(255,255,255,.7); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.diploma-line2 { font-family: 'Fredoka One', cursive; font-size: 1.6rem; color: #fff; margin-bottom: 4px; }
+.diploma-line3 { font-size: .85rem; color: rgba(255,255,255,.8); font-weight: 700; }
+.btn-replay {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  padding: 16px 44px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--c-plastique), var(--c-green));
+  color: #0f1923;
+  transition: all .2s;
+  box-shadow: 0 8px 30px rgba(41,182,246,.3);
+}
+.btn-replay:hover { transform: scale(1.06); }
+
+/* --- Stage color helpers --- */
+.stage-1 { --sc: #F57C00; }
+.stage-2 { --sc: #0288D1; }
+.stage-3 { --sc: #546E7A; }
+.stage-4 { --sc: #388E3C; }
+.stage-5 { --sc: #7B1FA2; }
+.stage-6 { --sc: #C62828; }
+
+.detail-panel.stage-1::before { background: #F57C00; }
+.detail-panel.stage-2::before { background: #0288D1; }
+.detail-panel.stage-3::before { background: #546E7A; }
+.detail-panel.stage-4::before { background: #388E3C; }
+.detail-panel.stage-5::before { background: #7B1FA2; }
+.detail-panel.stage-6::before { background: #C62828; }
+
+.stage-1 .detail-title { color: #FFA726; }
+.stage-2 .detail-title { color: #29B6F6; }
+.stage-3 .detail-title { color: #90A4AE; }
+.stage-4 .detail-title { color: #81C784; }
+.stage-5 .detail-title { color: #CE93D8; }
+.stage-6 .detail-title { color: #EF5350; }
+
+.stage-badge-1 { background: rgba(245,124,0,.2);   color: #FFA726; }
+.stage-badge-2 { background: rgba(2,136,209,.2);   color: #29B6F6; }
+.stage-badge-3 { background: rgba(84,110,122,.2);  color: #90A4AE; }
+.stage-badge-4 { background: rgba(56,142,60,.2);   color: #81C784; }
+.stage-badge-5 { background: rgba(123,31,162,.2);  color: #CE93D8; }
+.stage-badge-6 { background: rgba(198,40,40,.2);   color: #EF5350; }
+
+/* confetti canvas */
+#confetti-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 300;
+}
+
+/* ---- School badge ---- */
+.school-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255,255,255,.06);
+  border: 2px solid rgba(255,255,255,.12);
+  border-radius: 100px;
+  padding: 8px 20px 8px 10px;
+  margin-bottom: 28px;
+  backdrop-filter: blur(8px);
+  animation: fadeSlideDown .6s cubic-bezier(.4,0,.2,1) both;
+}
+@keyframes fadeSlideDown {
+  from { opacity:0; transform:translateY(-12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.school-badge-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #29b6f6, #69f0ae);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.school-badge-text {
+  font-family: 'Fredoka One', cursive;
+  font-size: .95rem;
+  color: var(--c-text);
+  letter-spacing: .5px;
+}
+.school-badge-text span {
+  background: linear-gradient(135deg, #29b6f6, #69f0ae);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1.05rem;
+}
+
+/* Responsive */
+@media(max-width: 600px) {
+  .bins { grid-template-columns: 1fr; }
+  .memory-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .detail-panel { padding: 20px; }
+  .modal-box { padding: 24px 18px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<!-- ============================================================
+     SCREEN 1 — PRODUCT SELECTION
+     ============================================================ -->
+<div id="screen-select" class="screen">
+  <div class="stars-bg"></div>
+  <div class="school-badge">
+    <div class="school-badge-icon">🎓</div>
+    <div class="school-badge-text">Un projet de l'école <span>ITECH</span></div>
+  </div>
+  <h1 class="hero-title">♻️ La Grande Aventure des Objets</h1>
+  <p class="hero-sub">Choisis ton objet et guide-le vers une nouvelle vie !</p>
+
+  <div class="products-grid">
+    <div class="product-card" data-product="plastique" onclick="selectProduct('plastique')">
+      <span class="product-emoji">🍶</span>
+      <div class="product-name">Bouteille Plastique</div>
+      <div class="product-desc">Faite de pétrole<br>Recyclable à 100%</div>
+    </div>
+    <div class="product-card" data-product="canette" onclick="selectProduct('canette')">
+      <span class="product-emoji">🥤</span>
+      <div class="product-name">Canette Aluminium</div>
+      <div class="product-desc">Issue de la bauxite<br>Recyclable à l'infini</div>
+    </div>
+    <div class="product-card" data-product="carton" onclick="selectProduct('carton')">
+      <span class="product-emoji">📦</span>
+      <div class="product-name">Boîte Carton</div>
+      <div class="product-desc">Faite de bois<br>Fibres réutilisables</div>
+    </div>
+  </div>
+
+  <div class="product-info-box" id="product-info-box">
+    <p style="color:var(--c-muted);font-weight:700;">👆 Clique sur un objet pour en savoir plus !</p>
+  </div>
+
+  <button class="btn-start" id="btn-start" onclick="startJourney()">
+    🚀 Commencer l'Aventure !
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 2 — JOURNEY
+     ============================================================ -->
+<div id="screen-journey" class="screen hidden">
+
+  <div class="topbar">
+    <button class="btn-back" onclick="goBack()">← Changer d'objet</button>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progress-label">0 / 28</div>
+    <div class="score-badge" id="score-badge">⭐ 0 pts</div>
+  </div>
+
+  <div class="stage-tabs" id="stage-tabs"></div>
+
+  <div class="steps-grid" id="steps-grid"></div>
+
+  <div id="detail-area"></div>
+
+</div>
+
+<!-- ============================================================
+     SCREEN 3 — VICTORY
+     ============================================================ -->
+<div id="screen-victory" class="screen hidden">
+  <div class="victory-emoji">🏆</div>
+  <h2 class="victory-title">Félicitations, Champion !</h2>
+  <p class="victory-sub" id="victory-msg">Tu as guidé ton objet à travers toutes les étapes du recyclage. Grâce à toi, il a une toute nouvelle vie !</p>
+  <div class="victory-score" id="victory-score">⭐ 0 points</div>
+  <div class="victory-diploma">
+    <div class="diploma-line1">Diplôme décerné à</div>
+    <div class="diploma-line2" id="diploma-product">🍶 Bouteille Plastique</div>
+    <div class="diploma-line3">— Maître du Recyclage —</div>
+  </div>
+  <button class="btn-replay" onclick="replay()">🔄 Rejouer une autre aventure</button>
+</div>
+
+<!-- ============================================================
+     QUIZ MODAL
+     ============================================================ -->
+<div id="quiz-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeQuiz()">✕</button>
+    <div class="modal-title" id="quiz-modal-title">❓ Question !</div>
+    <div class="modal-question" id="quiz-modal-question"></div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+    <button class="modal-btn-continue" id="modal-btn-continue" onclick="closeQuizAndContinue()">
+      ✅ Continuer l'aventure →
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     MINIGAME MODAL
+     ============================================================ -->
+<div id="minigame-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:680px">
+    <button class="modal-close" onclick="closeMinigame()">✕</button>
+    <div id="minigame-content"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+   ============================================================ */
+const PRODUCTS = {
+  plastique: {
+    name: 'Bouteille Plastique',
+    emoji: '🍶',
+    color: 'var(--c-plastique)',
+    facts: '⚗️ Fabriquée à partir du <b>pétrole</b> (PET). Une seule bouteille prend <b>450 ans</b> à se dégrader dans la nature. Recyclée, elle peut devenir un <b>pull polaire</b>, une chaise, ou même une nouvelle bouteille !',
+  },
+  canette: {
+    name: 'Canette Aluminium',
+    emoji: '🥤',
+    color: 'var(--c-canette)',
+    facts: '⛏️ Issue de la <b>bauxite</b>, un minerai extrait dans des mines. L\'aluminium est recyclable à <b>l\'infini</b> sans perte de qualité. Recycler une canette économise <b>95% de l\'énergie</b> nécessaire à sa fabrication !',
+  },
+  carton: {
+    name: 'Boîte Carton',
+    emoji: '📦',
+    color: 'var(--c-carton)',
+    facts: '🌳 Fabriquée à partir de <b>fibres de bois</b>. Le carton peut être recyclé <b>5 à 7 fois</b> avant que ses fibres ne soient trop courtes. Recycler du carton permet de <b>sauver des arbres</b> et économise de l\'eau !',
+  },
+};
+
+const STAGES = [
+  { id:1, name:'🏭 Naissance',     color:'#FFA726' },
+  { id:2, name:'😊 Vie',           color:'#29B6F6' },
+  { id:3, name:'🗑️ Fin',           color:'#90A4AE' },
+  { id:4, name:'🚛 Collecte',      color:'#81C784' },
+  { id:5, name:'⚙️ Transformation', color:'#CE93D8' },
+  { id:6, name:'🌱 Renaissance',   color:'#EF5350' },
+];
+
+const STEPS = [
+  // STAGE 1 — NAISSANCE
+  { id:1, stage:1, emoji:'⛏️', title:'Extraction des matières premières',
+    body:'Tout commence sous la Terre ! Pour fabriquer une bouteille en plastique, on extrait du <b>pétrole brut</b>. Pour une canette, on creuse des mines pour trouver la <b>bauxite</b>. Pour le carton, on coupe des <b>arbres</b> dans des forêts gérées durablement.',
+    hotspots:[
+      { icon:'🛢️', label:'D\'où vient le pétrole ?',  reveal:'Le pétrole se forme sur des millions d\'années à partir de restes d\'organismes marins. On le trouve à des kilomètres de profondeur sous terre ou sous les océans !' },
+      { icon:'🌳', label:'Une forêt durable ?',        reveal:'Les forêts certifiées FSC garantissent que pour chaque arbre coupé, un autre est planté. C\'est le principe de gestion durable !' },
+      { icon:'⛏️', label:'C\'est quoi la bauxite ?',   reveal:'La bauxite est une roche rouge qu\'on trouve dans les pays tropicaux. On en extrait l\'aluminium par un procédé chimique et électrique très énergivore.' },
+    ],
+    quiz:{ q:'Quelle matière première sert à fabriquer une bouteille en plastique ?', opts:['Du sable','Du pétrole','Du bois','Du calcaire'], ans:1, explain:'Le plastique (PET) est une molécule dérivée du pétrole ! C\'est une énergie fossile, ce qui explique pourquoi le recyclage est si important.' }
+  },
+  { id:2, stage:1, emoji:'🏭', title:'Transport vers l\'usine',
+    body:'Les matières premières voyagent parfois des milliers de kilomètres avant d\'arriver à l\'usine. Des <b>camions, bateaux et trains</b> acheminent ces ressources. Ce transport émet du CO₂ — c\'est l\'une des raisons pour lesquelles recycler localement est meilleur pour la planète !',
+    hotspots:[
+      { icon:'🚢', label:'Pourquoi le bateau ?',  reveal:'80% du commerce mondial se fait par bateau. C\'est le moyen de transport le moins polluant par tonne de marchandise transportée, mais les distances sont immenses !' },
+      { icon:'📍', label:'D\'où vient la bauxite ?', reveal:'La majorité de la bauxite mondiale est extraite en Australie, Guinée, Brésil et Inde. Elle voyage parfois plus de 15 000 km avant de devenir une canette !' },
+    ],
+    quiz:{ q:'Pourquoi le transport des matières premières est-il problématique ?', opts:['Il est trop lent','Il émet du CO₂ et pollue','Il coûte trop cher','Il n\'y a aucun problème'], ans:1, explain:'Le transport libère des gaz à effet de serre (CO₂, NOx) qui contribuent au réchauffement climatique. Favoriser des produits locaux réduit cet impact !' }
+  },
+  { id:3, stage:1, emoji:'⚙️', title:'La fabrication en usine',
+    body:'Dans l\'usine, les matières premières sont transformées. Le plastique est fondu et soufflé pour former des bouteilles. L\'aluminium est laminé en feuilles minces puis embouties en canettes. Le bois est broyé en pâte et pressé en feuilles de carton.',
+    hotspots:[
+      { icon:'🌡️', label:'À quelle température ?',  reveal:'Le plastique PET est fondu à environ 270°C ! L\'aluminium, lui, fond à 660°C. Ces hautes températures nécessitent d\'énormes quantités d\'énergie.' },
+      { icon:'⚡', label:'Énergie nécessaire ?', reveal:'Produire 1kg d\'aluminium neuf nécessite environ 15 kWh d\'électricité. Produire 1kg d\'aluminium recyclé n\'en nécessite que 0,7 kWh ! Soit 95% d\'économie !' },
+    ],
+    quiz:{ q:'Combien d\'énergie économise-t-on en recyclant l\'aluminium par rapport à en fabriquer du neuf ?', opts:['10%','50%','75%','95%'], ans:3, explain:'Recycler l\'aluminium économise 95% de l\'énergie ! C\'est pour ça qu\'on dit que l\'aluminium est le roi du recyclage.' }
+  },
+  { id:4, stage:1, emoji:'🏷️', title:'L\'emballage et la mise en vente',
+    body:'L\'objet est maintenant prêt ! Il est <b>étiqueté</b>, mis en carton, et expédié vers les magasins. Des millions de bouteilles et canettes quittent les usines chaque jour pour remplir les rayons du monde entier. C\'est le début de sa vie commerciale !',
+    hotspots:[
+      { icon:'📊', label:'Combien de bouteilles ?', reveal:'En France, on produit environ 5 milliards de bouteilles en plastique par an ! C\'est environ 80 bouteilles par personne et par an.' },
+    ],
+    quiz:{ q:'Pourquoi les produits sont-ils emballés dans du plastique supplémentaire pour le transport ?', opts:['Pour les rendre plus beaux','Pour les protéger et faciliter la logistique','Pour les rendre plus lourds','Pour que les clients les voient mieux'], ans:1, explain:'L\'emballage de transport protège les produits des chocs et facilite la manutention. Mais cet emballage secondaire représente aussi des déchets supplémentaires !' }
+  },
+
+  // STAGE 2 — VIE
+  { id:5, stage:2, emoji:'🛒', title:'Achat en magasin',
+    body:'Un consommateur saisit l\'objet du rayon. Ce moment simple est le début d\'une relation ! En choisissant des produits <b>en verre consigné</b>, des formats <b>familiaux</b> plutôt qu\'individuels, ou des marques qui <b>s\'engagent pour le recyclage</b>, le consommateur a un vrai pouvoir d\'action.',
+    hotspots:[
+      { icon:'♻️', label:'Qu\'est-ce que la consigne ?', reveal:'La consigne est un système où l\'on paye un dépôt à l\'achat d\'un emballage (verre, plastique), récupéré lors du retour. Le taux de récupération dépasse alors 90% !' },
+      { icon:'💡', label:'Geste écolo en magasin', reveal:'Choisir le grand format réduit la quantité d\'emballage par litre de produit. Exemple : 2 bouteilles d\'1L = moins de plastique qu\'une bouteille d\'1,5L + une petite.' },
+    ],
+    quiz:{ q:'Quel geste réduit le plus les déchets plastiques lors des courses ?', opts:['Acheter en petits formats','Choisir des grands formats ou des produits en vrac','Toujours prendre un sac plastique','Éviter les produits bio'], ans:1, explain:'Acheter en grand format ou en vrac réduit la quantité d\'emballage. C\'est l\'une des règles des "3R" : Réduire !' }
+  },
+  { id:6, stage:2, emoji:'😊', title:'L\'objet est utilisé',
+    body:'L\'objet remplit sa fonction : désaltérer, contenir, transporter. C\'est sa <b>raison d\'être</b> ! Cette phase peut durer quelques minutes (canette) ou plusieurs années (boîte de carton réutilisée). Plus un objet dure longtemps, plus son empreinte environnementale est faible par utilisation.',
+    hotspots:[
+      { icon:'⏱️', label:'Durée de vie moyenne ?', reveal:'Une canette de soda est souvent consommée en quelques minutes. Mais elle a mis des mois à être fabriquée et transportée. Et des siècles pour se dégrader si elle est abandonnée !' },
+      { icon:'🔄', label:'Et si on la réutilise ?', reveal:'Une bouteille en verre réutilisable peut faire 20 à 25 voyages avant d\'être recyclée. Son bilan carbone est alors bien meilleur que les bouteilles à usage unique !' },
+    ],
+    quiz:{ q:'Pourquoi réutiliser un objet avant de le recycler est-il encore meilleur ?', opts:['C\'est faux, le recyclage est toujours mieux','Parce que réutiliser évite d\'utiliser de l\'énergie pour recycler','Parce que c\'est plus joli','Parce que ça coûte moins cher'], ans:1, explain:'La hiérarchie des déchets place la Réutilisation avant le Recyclage ! Réutiliser n\'utilise quasiment aucune énergie, contrairement au recyclage qui en consomme.' }
+  },
+  { id:7, stage:2, emoji:'📱', title:'La fin de l\'utilisation approche',
+    body:'La bouteille est vide. La canette est bue. La boîte est dépliée. L\'objet a rempli sa mission ! Mais son <b>aventure n\'est pas terminée</b> — au contraire, la partie la plus importante commence : lui donner une nouvelle vie plutôt que de le perdre à jamais dans une décharge.',
+    hotspots:[
+      { icon:'🧩', label:'Que vaut encore cet objet ?', reveal:'Une bouteille PET contient environ 25g de plastique qui valent 0,01€ sur le marché. Mais recyclées à grande échelle, elles représentent des milliards d\'euros et des milliers d\'emplois !' },
+    ],
+    quiz:{ q:'À ce stade, quelle est la meilleure chose à faire avec l\'objet vide ?', opts:['Le jeter n\'importe où','Le mettre dans le bon bac de tri','Le brûler','L\'enterrer dans le jardin'], ans:1, explain:'Mettre l\'objet dans le bon bac de tri est la clé ! Un objet bien trié sera recyclé. Un objet mal trié sera souvent perdu et finira en décharge.' }
+  },
+
+  // STAGE 3 — FIN
+  { id:8, stage:3, emoji:'♻️', title:'Le bon geste de tri',
+    body:'C\'est <b>LE moment décisif</b> ! En France, les emballages (plastique, métal, carton) vont dans le <b>bac jaune</b>. Le verre dans le <b>bac vert</b>. Les déchets non recyclables dans le <b>bac gris/noir</b>. Un seul objet mal trié peut contaminer tout un lot !',
+    hotspots:[
+      { icon:'🟡', label:'Qu\'est-ce qui va dans le jaune ?', reveal:'Le bac jaune accepte : bouteilles et flacons plastique, cartons et briques, boîtes et canettes métalliques, et les papiers/journaux. Depuis 2022, TOUS les plastiques y sont acceptés !' },
+      { icon:'🟢', label:'Et le bac vert ?', reveal:'Le bac vert (ou colonne à verre) est UNIQUEMENT pour le verre (bouteilles, pots, bocaux). Pas les fenêtres, les miroirs ou les ampoules !' },
+      { icon:'⚠️', label:'Danger de contamination !', reveal:'Une pizza dans sa boîte en carton grasse ? Elle risque de contaminer les fibres et rendre le carton non recyclable. Idéalement, retirez les parties sales ou lavez-les !' },
+    ],
+    quiz:{ q:'Depuis 2022, où doit-on mettre un pot de yaourt en plastique en France ?', opts:['Dans le bac gris avec les ordures ménagères','Dans le bac jaune des emballages','Dans le bac vert du verre','On ne peut pas le recycler'], ans:1, explain:'Depuis l\'extension des consignes de tri de 2022, TOUS les emballages plastiques (y compris les pots de yaourt) vont dans le bac jaune partout en France !' }
+  },
+  { id:9, stage:3, emoji:'😢', title:'Les erreurs courantes (et comment les éviter)',
+    body:'Chaque année, des milliers de tonnes de déchets recyclables finissent en décharge à cause d\'erreurs de tri. Les plus fréquentes : <b>oublier de vider</b> l\'emballage, mettre du <b>verre dans le jaune</b>, y mettre des déchets ménagers, ou ne pas <b>écraser les emballages</b>.',
+    hotspots:[
+      { icon:'🚫', label:'Erreur #1 : Le verre dans le jaune', reveal:'Le verre brisé est dangereux pour les agents de tri et les machines. Il doit toujours aller dans la colonne à verre spécifique ou le bac vert !' },
+      { icon:'🚫', label:'Erreur #2 : L\'emballage plein', reveal:'Un yaourt non vidé contamine les autres emballages. Il suffit de le vider (pas forcément le laver) avant de le mettre dans le bac !' },
+    ],
+    quiz:{ q:'Qu\'est-ce qui arrive si on met un emballage avec de la nourriture dedans dans le bac de tri ?', opts:['Rien, c\'est ok','Il peut contaminer d\'autres emballages et les rendre non recyclables','Il sera nettoyé automatiquement au centre de tri','Il sera composté'], ans:1, explain:'La contamination alimentaire est l\'ennemi du recyclage ! Les matières organiques peuvent rendre inutilisables des tonnes de matériaux recyclables.' }
+  },
+  { id:10, stage:3, emoji:'🚫', title:'Quand l\'objet est perdu…',
+    body:'Parfois, l\'objet n\'est pas trié. Il se retrouve dans la poubelle ordinaire, ou pire, <b>jeté dans la nature</b>. Entraîné par la pluie, il rejoint des ruisseaux, des rivières, et finit dans l\'océan. Le fameux <b>"7ème continent de plastique"</b> représente 80 000 tonnes de déchets flottants !',
+    hotspots:[
+      { icon:'🌊', label:'Le 7ème continent', reveal:'Le grand vortex de déchets du Pacifique Nord a une superficie de 3,4 millions de km² — 6 fois la France ! Ces plastiques se fragmentent en microplastiques ingérés par les animaux marins.' },
+      { icon:'🐋', label:'Impact sur les animaux', reveal:'1 million d\'oiseaux marins et 100 000 mammifères marins meurent chaque année à cause des déchets plastiques. Les tortues confondent les sacs plastiques avec des méduses.' },
+    ],
+    quiz:{ q:'Combien de temps met une bouteille plastique à se dégrader dans l\'océan ?', opts:['10 ans','50 ans','200 ans','450 ans'], ans:3, explain:'Une bouteille en plastique PET met environ 450 ans pour se dégrader complètement. Pendant tout ce temps, elle se fragmente en microplastiques, encore plus dangereux !' }
+  },
+
+  // STAGE 4 — COLLECTE
+  { id:11, stage:4, emoji:'🚛', title:'Le camion de collecte',
+    body:'Deux fois par semaine (en moyenne), le <b>camion de collecte sélective</b> passe ramasser les bacs jaunes et verts. En France, 200 000 véhicules collectent chaque année 4,6 millions de tonnes d\'emballages. Le tri à la source du citoyen décide de la qualité de cette collecte !',
+    hotspots:[
+      { icon:'♻️', label:'Benne ou collecte séparée ?', reveal:'Dans certaines villes, les bennes sont compartimentées (papier/carton séparé des emballages plastique/métal). Dans d\'autres, tout est mélangé et séparé au centre de tri.' },
+      { icon:'🔋', label:'Camions électriques ?', reveal:'De plus en plus de villes (Paris, Lyon, Bordeaux) passent à des bennes à ordures électriques ou au gaz naturel pour réduire la pollution urbaine des camions !' },
+    ],
+    quiz:{ q:'En France, à quelle fréquence passe environ le camion de collecte sélective ?', opts:['Une fois par mois','Deux fois par semaine','Tous les jours','Une fois par an'], ans:1, explain:'La fréquence varie selon les communes, mais la collecte sélective passe en général 1 à 2 fois par semaine. Les déchets résiduels (gris) sont collectés plus souvent.' }
+  },
+  { id:12, stage:4, emoji:'🗓️', title:'La déchetterie et les points de collecte',
+    body:'En dehors des bacs, les <b>déchetteries</b> accueillent tout ce qui ne passe pas en bac : électroménager, piles, médicaments, vêtements, matériaux de construction. Les <b>bornes à vêtements</b>, les <b>pharmacies</b> et les <b>magasins</b> sont aussi des points de collecte spécialisés.',
+    hotspots:[
+      { icon:'📦', label:'Appareils électroniques', reveal:'Rapportez vos vieux téléphones, tablettes et ordinateurs en magasin ! Par loi, tout magasin qui vend de l\'électronique doit reprendre votre ancien appareil gratuitement.' },
+      { icon:'💊', label:'Médicaments', reveal:'Les médicaments périmés ou non utilisés doivent être rapportés en PHARMACIE. Ils sont ensuite détruits dans des incinérateurs spéciaux pour éviter de polluer l\'eau.' },
+    ],
+    quiz:{ q:'Où doit-on déposer ses vieux médicaments périmés ?', opts:['Dans la poubelle ordinaire','Dans le bac de tri jaune','À la pharmacie','Dans les égouts'], ans:2, explain:'Les médicaments doivent ABSOLUMENT être rapportés en pharmacie ! Dans les eaux usées ou les décharges, leurs molécules polluent l\'eau et perturbent les écosystèmes.' }
+  },
+  { id:13, stage:4, emoji:'📊', title:'Les chiffres du recyclage en France',
+    body:'La France recycle environ <b>67% de ses emballages</b> ménagers. C\'est bien, mais insuffisant ! L\'Allemagne dépasse 70%, et certains pays comme l\'Autriche ou la Belgique atteignent 80%. L\'objectif européen est d\'atteindre <b>70% d\'ici 2030</b>. Chaque geste compte !',
+    hotspots:[
+      { icon:'🇩🇪', label:'L\'exemple allemand', reveal:'L\'Allemagne a un taux de recyclage supérieur à 70% grâce notamment à son système de consigne généralisé ("Pfand") pour toutes les bouteilles — plastique et verre !' },
+      { icon:'🎯', label:'Comment améliorer ?', reveal:'Éducation, consigne, simplification du tri (même règles partout), augmentation des points de collecte… Des études montrent qu\'une information claire double le taux de tri !' },
+    ],
+    quiz:{ q:'Quel est l\'objectif européen de taux de recyclage des emballages ménagers pour 2030 ?', opts:['50%','60%','70%','90%'], ans:2, explain:'La directive européenne fixe un objectif de 70% de recyclage des emballages d\'ici 2030. La France est à environ 67% actuellement, il reste des progrès à faire !' }
+  },
+  { id:14, stage:4, emoji:'🤝', title:'Le rôle du citoyen',
+    body:'Tu l\'as compris : <b>TOI</b> tu es le premier maillon de la chaîne ! Sans ton geste de tri, les centres de tri ne peuvent pas travailler efficacement. C\'est ta <b>puissance d\'action</b> qui fait toute la différence. Un geste simple, chaque jour, multiplié par 68 millions de Français = un impact colossal.',
+    hotspots:[
+      { icon:'💪', label:'L\'impact d\'une famille', reveal:'Une famille de 4 personnes qui trie correctement ses déchets évite en moyenne 130 kg de déchets enfouis par an. Sur 10 ans, ça fait 1,3 tonne de matière récupérée !' },
+      { icon:'👧', label:'Enseigner aux enfants', reveal:'Les enfants qui apprennent à trier dès le primaire maintiennent cette habitude toute leur vie ET influencent leurs parents ! C\'est l\'un des impacts les plus durables de l\'éducation environnementale.' },
+    ],
+    quiz:{ q:'Combien de kg de déchets génère en moyenne un Français par an ?', opts:['100 kg','200 kg','354 kg','700 kg'], ans:2, explain:'Un Français génère en moyenne 354 kg de déchets ménagers par an (données Ademe 2023). Sur 68 millions d\'habitants, ça représente des millions de tonnes à gérer !' }
+  },
+
+  // STAGE 5 — TRANSFORMATION
+  { id:15, stage:5, emoji:'🏗️', title:'Arrivée au centre de tri',
+    body:'Les emballages collectés arrivent au <b>centre de tri</b>. Là, ils sont déversés sur un grand tapis roulant. Commence alors un ballet impressionnant de machines et d\'opérateurs qui vont <b>identifier et séparer</b> chaque type de matière avec une précision remarquable.',
+    hotspots:[
+      { icon:'🤖', label:'Machines intelligentes', reveal:'Des robots équipés de capteurs infrarouges et d\'IA peuvent trier jusqu\'à 6 000 objets par heure ! Ils reconnaissent le type de plastique, de métal ou de papier à la milliseconde.' },
+      { icon:'👷', label:'Et les humains ?', reveal:'Malgré la mécanisation, des agents restent essentiels pour enlever les "indésirables" (textiles, films plastique) qui bloquent les machines et pour contrôler la qualité du tri.' },
+    ],
+    quiz:{ q:'Comment les machines d\'un centre de tri modernes reconnaissent-elles les différents types de plastique ?', opts:['Par la couleur uniquement','Par des capteurs infrarouges et l\'intelligence artificielle','En les pesant','En les goûtant'], ans:1, explain:'Les spectromètres infrarouges projettent de la lumière sur les emballages. Chaque type de plastique réfléchit la lumière différemment, permettant l\'identification en quelques millisecondes !' }
+  },
+  { id:16, stage:5, emoji:'🧲', title:'Le tri par type de matière',
+    body:'Chaque matière est séparée : un <b>séparateur magnétique</b> attrape l\'acier, un <b>courant de Foucault</b> dévie l\'aluminium, des <b>jets d\'air</b> séparent les papiers légers, et des capteurs <b>infrarouges</b> identifient les différents types de plastique. La physique au service du recyclage !',
+    hotspots:[
+      { icon:'🔭', label:'Le courant de Foucault', reveal:'Un courant de Foucault est un champ électromagnétique qui repousse les métaux non-ferreux (aluminium, cuivre) comme un trampoline invisible. C\'est de la physique pure !' },
+      { icon:'🧲', label:'L\'électroaimant', reveal:'Les aciers (boîtes de conserve) sont attirés par un puissant électroaimant et séparés des autres emballages. Simple et ultra-efficace !' },
+    ],
+    quiz:{ q:'Quel dispositif physique permet de séparer les canettes en aluminium dans un centre de tri ?', opts:['Un grand aimant','Un courant de Foucault (champ électromagnétique)','De l\'eau','Un jet d\'air'], ans:1, explain:'Le courant de Foucault crée des forces électromagnétiques dans les métaux non-magnétiques comme l\'aluminium, les propulsant hors du tapis. Pas besoin de les "attraper" : la physique les éjecte !' }
+  },
+  { id:17, stage:5, emoji:'🔨', title:'Le broyage et le nettoyage',
+    body:'Une fois triés, les matériaux sont <b>compressés en balles</b> de plusieurs centaines de kilos pour faciliter le transport vers les usines de recyclage. Là-bas, ils seront <b>déchiquetés, broyés, lavés à haute température</b> pour éliminer toutes les impuretés.',
+    hotspots:[
+      { icon:'🧊', label:'Les paillettes de PET', reveal:'Le plastique PET broyé et lavé donne des "paillettes" ou "flocons". Ces confettis de plastique sont ensuite fondus et reformés en granulés prêts pour la fabrication de nouveaux produits.' },
+      { icon:'📦', label:'Une balle pèse combien ?', reveal:'Une balle compressée d\'emballages plastique pèse environ 300-400 kg et a la taille d\'un petit réfrigérateur. Des milliers de balles quittent chaque jour les centres de tri vers les recycleurs.' },
+    ],
+    quiz:{ q:'Sous quelle forme le plastique recyclé quitte-t-il l\'usine de recyclage pour être réutilisé ?', opts:['En poudre fine','En granulés ou paillettes','En liquide','En pièces entières'], ans:1, explain:'Le plastique recyclé est transformé en granulés (petites billes) ou en paillettes (flocons), qui peuvent ensuite être fondus et moulés pour créer de nouveaux objets, exactement comme de la matière première !' }
+  },
+  { id:18, stage:5, emoji:'🌡️', title:'La fusion et la transformation finale',
+    body:'Chaque matière suit son propre chemin : l\'aluminium est <b>fondu à 660°C</b> et coulé en lingots. Le plastique est <b>extrudé</b> (poussé à travers une filière) pour former des granulés. Le papier/carton est mixé avec de l\'eau pour reformer une <b>pâte à papier</b> prête pour de nouvelles feuilles.',
+    hotspots:[
+      { icon:'🔥', label:'Fusion de l\'aluminium', reveal:'Fondre de l\'aluminium recyclé consomme 95% moins d\'énergie que d\'en produire du neuf ! Une canette recyclée peut être de retour en rayon en seulement 60 jours.' },
+      { icon:'💧', label:'La pâte à papier', reveal:'Pour recycler le carton, on ajoute de l\'eau pour créer une "bouillie" (appelée pâte). Les fibres sont séparées, nettoyées, puis reformées sur une machine à papier. Comme un nouveau papier !' },
+    ],
+    quiz:{ q:'En combien de jours une canette en aluminium recyclée peut-elle se retrouver dans les rayons sous forme de nouvelle canette ?', opts:['6 mois','1 an','60 jours','10 jours'], ans:2, explain:'L\'aluminium est le matériau le plus efficacement recyclé : une canette peut être collectée, recyclée et de retour en rayon en seulement 60 jours. Un cycle quasi-parfait !' }
+  },
+  { id:19, stage:5, emoji:'🏭', title:'Les usines de recyclage en France',
+    body:'La France compte des centaines d\'usines spécialisées dans le recyclage des différents matériaux. Ces usines emploient des <b>milliers de personnes</b> et génèrent plusieurs milliards d\'euros de chiffre d\'affaires. Le recyclage est une <b>vraie industrie</b>, créatrice de valeur et d\'emplois.',
+    hotspots:[
+      { icon:'👷', label:'Combien d\'emplois ?', reveal:'En France, le secteur du recyclage emploie plus de 50 000 personnes directement. Chaque tonne de déchets recyclés crée 10 fois plus d\'emplois qu\'une tonne incinérée ou enfouie !' },
+    ],
+    quiz:{ q:'Le recyclage des déchets est-il une industrie créatrice d\'emplois ?', opts:['Non, c\'est uniquement un coût','Oui, il emploie des dizaines de milliers de personnes en France','Les emplois sont tous à l\'étranger','Cela dépend des déchets'], ans:1, explain:'Absolument ! Le recyclage est une filière économique majeure. En France, ce secteur emploie directement plus de 50 000 personnes et indirectement bien davantage, tout en réduisant l\'importation de matières premières.' }
+  },
+  { id:20, stage:5, emoji:'✅', title:'Le matériau est prêt pour sa nouvelle vie !',
+    body:'Après toutes ces étapes, notre matériau est méconnaissable : des <b>granulés de plastique brillants</b>, des <b>lingots d\'aluminium argentés</b>, ou des <b>rouleaux de carton recyclé</b>. Ces matières secondaires sont prêtes à entrer dans de nouvelles chaînes de production. La boucle est presque bouclée !',
+    hotspots:[
+      { icon:'💎', label:'Quelle qualité ?', reveal:'Les matières recyclées de haute qualité peuvent remplacer directement les matières vierges. Pour le plastique alimentaire, des normes strictes garantissent la sécurité sanitaire.' },
+    ],
+    quiz:{ q:'Comment appelle-t-on les matières issues du recyclage qui vont alimenter de nouvelles productions ?', opts:['Matières premières','Matières secondaires ou recyclées','Matières dangereuses','Matières épuisées'], ans:1, explain:'On parle de "matières secondaires" par opposition aux "matières premières" extraites de la nature. Ces matières secondaires ont la même valeur technique, mais un impact environnemental bien moindre !' }
+  },
+
+  // STAGE 6 — RENAISSANCE
+  { id:21, stage:6, emoji:'👕', title:'Le pull polaire en plastique recyclé',
+    body:'Une des applications les plus connues : <b>25 bouteilles PET recyclées</b> suffisent à fabriquer un pull polaire ! Les fibres de polyester recyclé (rPET) sont identiques au polyester vierge pour l\'isolation et la douceur. De grandes marques comme Patagonia ont bâti leur succès sur ce concept.',
+    hotspots:[
+      { icon:'🧵', label:'Comment on fait du tissu avec du plastique ?', reveal:'Le plastique PET fondu est extrudé à travers de minuscules trous pour former des fils très fins (comme des pâtes très minces). Ces fils sont ensuite filés, tissés ou tricotés comme n\'importe quelle fibre textile !' },
+    ],
+    quiz:{ q:'Combien de bouteilles plastique recyclées faut-il pour fabriquer un pull polaire ?', opts:['5 bouteilles','25 bouteilles','100 bouteilles','500 bouteilles'], ans:1, explain:'Environ 25 bouteilles PET recyclées sont nécessaires pour fabriquer un pull polaire. C\'est l\'exemple parfait de la renaissance d\'un objet dans une nouvelle forme utile !' }
+  },
+  { id:22, stage:6, emoji:'🚲', title:'Le vélo et les objets du quotidien',
+    body:'L\'aluminium recyclé peut devenir des <b>cadres de vélo</b>, des <b>voitures</b>, des <b>avions</b> ou des <b>ustensiles de cuisine</b>. Le carton recyclé devient des <b>boîtes d\'emballage</b>, du <b>papier journal</b>, du <b>carton ondulé</b>. L\'objet recyclé réintègre notre quotidien sous une forme totalement nouvelle !',
+    hotspots:[
+      { icon:'✈️', label:'L\'avion recyclé', reveal:'Un Airbus A380 contient environ 70 tonnes d\'aluminium. De plus en plus d\'aluminiums aéronautiques sont produits avec une part croissante de métal recyclé !' },
+      { icon:'🚗', label:'L\'automobile', reveal:'Une voiture contient en moyenne 150 kg d\'aluminium. Les constructeurs s\'engagent à augmenter la part d\'aluminium recyclé pour réduire l\'empreinte carbone de leurs véhicules.' },
+    ],
+    quiz:{ q:'L\'aluminium recyclé peut-il être utilisé pour fabriquer des pièces d\'avion ?', opts:['Non, c\'est trop dangereux','Oui, avec les mêmes propriétés que l\'aluminium neuf','Seulement pour des pièces décoratives','Jamais, les normes l\'interdisent'], ans:1, explain:'L\'aluminium recyclé a les mêmes propriétés mécaniques que l\'aluminium neuf ! Il est utilisé dans l\'aéronautique, l\'automobile, la construction… La qualité est identique.' }
+  },
+  { id:23, stage:6, emoji:'📚', title:'Le papier et le carton recyclés',
+    body:'Le carton recyclé devient du <b>carton ondulé</b> pour les colis, du <b>papier journal</b>, du <b>papier toilette</b>, des <b>emballages alimentaires</b>. En France, le taux de recyclage du papier-carton dépasse 78% ! C\'est l\'un des matériaux les mieux recyclés.',
+    hotspots:[
+      { icon:'🧻', label:'Le papier recyclé, c\'est propre ?', reveal:'Oui ! Le papier recyclé destiné au contact alimentaire est soumis à des tests stricts. Les encres et impuretés sont éliminées lors du désencrage, un procédé de lavage intensif.' },
+    ],
+    quiz:{ q:'Quel est le taux de recyclage du papier-carton en France ?', opts:['30%','50%','78%','95%'], ans:2, explain:'La France recycle plus de 78% de ses papiers et cartons — l\'une des meilleures performances européennes ! Le secteur papier-carton est une filière recyclage très mature.' }
+  },
+  { id:24, stage:6, emoji:'🌿', title:'L\'économie circulaire',
+    body:'La <b>Renaissance</b> de l\'objet illustre le principe de l\'<b>économie circulaire</b> : à la place d\'un modèle linéaire (extraire → produire → jeter), on crée une boucle où les ressources restent en circulation le plus longtemps possible. C\'est le modèle d\'avenir !',
+    hotspots:[
+      { icon:'🔄', label:'Économie circulaire vs linéaire', reveal:'L\'économie linéaire : extraire des ressources, les utiliser, les jeter. L\'économie circulaire : les ressources restent en boucle — réutilisation, réparation, recyclage. Zéro déchet ultime !' },
+      { icon:'🌍', label:'Pourquoi c\'est vital ?', reveal:'La Terre a des ressources limitées. Si chaque habitant de la Terre consommait comme un Français, il faudrait 3 planètes ! L\'économie circulaire est la seule voie durable.' },
+    ],
+    quiz:{ q:'Qu\'est-ce que l\'économie circulaire ?', opts:['Un modèle économique basé sur le profit maximal','Un modèle qui garde les ressources en boucle le plus longtemps possible','Un système bancaire spécial','Un terme marketing sans sens'], ans:1, explain:'L\'économie circulaire est l\'alternative au modèle "extraire-utiliser-jeter". Elle vise à garder les matières en circulation le plus longtemps possible : réduire, réutiliser, réparer, recycler, revaloriser.' }
+  },
+  { id:25, stage:6, emoji:'🏡', title:'Les objets recyclés autour de toi',
+    body:'Tu es probablement entouré d\'objets recyclés sans le savoir ! Les <b>bancs de parc en plastique</b>, les <b>bacs de collecte eux-mêmes</b>, les <b>pièces de monnaie</b>, les <b>tuyaux d\'irrigation</b>, les <b>pots de fleurs</b>… Le recyclage est invisible mais omniprésent dans notre quotidien.',
+    hotspots:[
+      { icon:'🪑', label:'Le mobilier urbain', reveal:'Beaucoup de bancs, tables de pique-nique et équipements de jeux dans les parcs sont fabriqués en plastique recyclé. Ce plastique "bois" est plus durable et ne pourrit pas !' },
+    ],
+    quiz:{ q:'Les bacs de collecte eux-mêmes sont-ils fabriqués en plastique recyclé ?', opts:['Non, c\'est du plastique neuf','Oui, souvent !','C\'est du métal','C\'est du bois'], ans:1, explain:'Ironiquement, les bacs de tri sont souvent fabriqués en plastique recyclé ! C\'est un exemple parfait de boucle locale : l\'emballage recyclé devient le contenant du prochain recyclage.' }
+  },
+  { id:26, stage:6, emoji:'🌱', title:'Vers le Zéro Déchet',
+    body:'Le recyclage est formidable, mais l\'objectif ultime est de <b>réduire à la source</b>. Acheter en vrac, éviter les emballages superflus, réparer plutôt que jeter, emprunter plutôt qu\'acheter… Ces gestes du <b>mouvement "Zéro Déchet"</b> sont encore plus puissants que le recyclage.',
+    hotspots:[
+      { icon:'🏪', label:'Le magasin en vrac', reveal:'Dans un magasin en vrac, on apporte ses propres contenants. On ne génère aucun emballage ! En France, le nombre de magasins en vrac a triplé en 5 ans.' },
+    ],
+    quiz:{ q:'Dans la hiérarchie environnementale, qu\'est-ce qui est MIEUX que le recyclage ?', opts:['L\'incinération','La réduction à la source et la réutilisation','L\'enfouissement','Rien, le recyclage est optimal'], ans:1, explain:'La règle des 5R (Refuser, Réduire, Réutiliser, Recycler, Revaloriser) place la Réduction en tête ! Ne pas générer de déchet est toujours meilleur qu\'avoir à le recycler.' }
+  },
+  { id:27, stage:6, emoji:'🌍', title:'L\'impact global de tes gestes',
+    body:'Si tous les Français triaient parfaitement leurs déchets, on pourrait éviter d\'extraire <b>plus de 3 millions de tonnes de matières premières</b> par an. Cela représente des forêts préservées, des mines non creusées, du CO₂ non émis. Ton geste quotidien s\'additionne à des millions d\'autres pour changer le monde.',
+    hotspots:[
+      { icon:'📊', label:'En chiffres', reveal:'Recycler 1 tonne d\'aluminium évite d\'extraire 4 tonnes de bauxite, économise 14 000 kWh d\'électricité et évite 8 tonnes de CO₂. Pour 1 personne qui trie correctement sa canette, multipliez par 68 millions !' },
+    ],
+    quiz:{ q:'Combien de tonnes de CO₂ sont évitées par tonne d\'aluminium recyclé ?', opts:['1 tonne de CO₂','8 tonnes de CO₂','50 tonnes de CO₂','Aucune, c\'est pareil'], ans:1, explain:'Recycler 1 tonne d\'aluminium évite l\'émission de 8 tonnes de CO₂ ! C\'est parce que l\'électrolyse de la bauxite (fabrication neuve) est extrêmement énergivore et carbonée.' }
+  },
+  { id:28, stage:6, emoji:'🏆', title:'Ta mission est accomplie !',
+    body:'Tu l\'as fait ! Tu as guidé ton objet à travers toutes les étapes de son cycle de vie. Tu sais maintenant comment il naît, vit, est collecté, trié, transformé et renaît. <b>Cette connaissance est un super-pouvoir.</b> Partage-la, agis, et deviens un vrai Maître du Recyclage !',
+    hotspots:[
+      { icon:'🦸', label:'Ton superpouvoir', reveal:'Chaque fois que tu mets un emballage dans le bon bac, tu actives une chaîne de valeur qui emploie des milliers de personnes, économise des ressources naturelles et réduit les émissions de CO₂. Tu es un héros du quotidien !' },
+    ],
+    quiz:{ q:'Quel est le PREMIER et le plus puissant geste pour l\'environnement concernant les déchets ?', opts:['Recycler tout','Réduire sa consommation à la source','Acheter des produits bio','Composter'], ans:1, explain:'La règle d\'or : le meilleur déchet est celui qu\'on ne génère pas ! Réduire sa consommation d\'emballages, acheter en vrac, réparer plutôt que jeter — voilà les gestes les plus impactants.' }
+  },
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let selectedProduct = null;
+let currentStep = 0;       // index 0-27
+let completedSteps = new Set();
+let score = 0;
+let quizCorrect = false;
+let currentQuiz = null;
+
+/* ============================================================
+   SCREEN 1: PRODUCT SELECTION
+   ============================================================ */
+function selectProduct(key) {
+  selectedProduct = key;
+  document.querySelectorAll('.product-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.product === key);
+  });
+  const p = PRODUCTS[key];
+  const box = document.getElementById('product-info-box');
+  box.innerHTML = `
+    <div class="info-title" style="color:${p.color}">${p.emoji} ${p.name}</div>
+    <div class="info-facts">${p.facts}</div>
+  `;
+  box.style.borderColor = p.color;
+
+  const btn = document.getElementById('btn-start');
+  btn.classList.add('visible');
+  btn.style.background = `linear-gradient(135deg, ${p.color}, var(--c-green))`;
+}
+
+function startJourney() {
+  if (!selectedProduct) return;
+  currentStep = 0;
+  completedSteps = new Set();
+  score = 0;
+  showScreen('journey');
+  renderJourney();
+}
+
+/* ============================================================
+   SCREEN 2: JOURNEY
+   ============================================================ */
+function showScreen(name) {
+  document.getElementById('screen-select').classList.toggle('hidden', name !== 'select');
+  document.getElementById('screen-journey').classList.toggle('hidden', name !== 'journey');
+  document.getElementById('screen-victory').classList.toggle('hidden', name !== 'victory');
+}
+
+function goBack() {
+  showScreen('select');
+}
+
+function renderJourney() {
+  // Progress
+  const pct = Math.round((completedSteps.size / STEPS.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = completedSteps.size + ' / ' + STEPS.length;
+  document.getElementById('score-badge').textContent = '⭐ ' + score + ' pts';
+
+  // Stage tabs
+  const tabsEl = document.getElementById('stage-tabs');
+  tabsEl.innerHTML = STAGES.map(s => {
+    const stageSteps = STEPS.filter(st => st.stage === s.id);
+    const doneCount = stageSteps.filter(st => completedSteps.has(st.id)).length;
+    const allDone = doneCount === stageSteps.length;
+    const isActive = STEPS[currentStep]?.stage === s.id;
+    return `<div class="stage-tab ${isActive?'active':''} ${allDone?'done':''}" onclick="jumpToStage(${s.id})" style="${isActive?'background:'+s.color+';border-color:'+s.color+';color:#0f1923':''}">${s.name}</div>`;
+  }).join('');
+
+  // Steps grid
+  const gridEl = document.getElementById('steps-grid');
+  const p = PRODUCTS[selectedProduct];
+  gridEl.innerHTML = STEPS.map((step, i) => {
+    const s = STAGES.find(sg => sg.id === step.stage);
+    const isDone = completedSteps.has(step.id);
+    const isActive = i === currentStep;
+    return `
+      <div class="step-card stage-${step.stage} ${isActive?'active-step':''} ${isDone?'done-step':''}"
+           onclick="selectStep(${i})">
+        <div class="step-num">Étape ${step.id}</div>
+        <span class="step-emoji">${step.emoji}</span>
+        <div class="step-title">${step.title}</div>
+        <span class="step-stage-pill" style="background:${s.color}22;color:${s.color}">${s.name.split(' ')[0]}</span>
+      </div>`;
+  }).join('');
+
+  renderDetail(currentStep);
+}
+
+function selectStep(i) {
+  currentStep = i;
+  renderJourney();
+  document.getElementById('detail-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function jumpToStage(stageId) {
+  const idx = STEPS.findIndex(s => s.stage === stageId);
+  if (idx >= 0) selectStep(idx);
+}
+
+function renderDetail(i) {
+  const step = STEPS[i];
+  const s = STAGES.find(sg => sg.id === step.stage);
+  const p = PRODUCTS[selectedProduct];
+
+  const hotspotsHTML = step.hotspots.map((h, hi) => `
+    <div class="hotspot" onclick="revealHotspot(this, ${i}, ${hi})">
+      <span class="hs-icon">${h.icon}</span>
+      <span class="hs-label">🔍 ${h.label}</span>
+      <div class="hs-reveal">💡 ${h.reveal}</div>
+    </div>
+  `).join('');
+
+  const el = document.getElementById('detail-area');
+  el.innerHTML = `
+    <div class="detail-panel stage-${step.stage}">
+      <div class="detail-header">
+        <span class="detail-emoji-big">${step.emoji}</span>
+        <div class="detail-title-block">
+          <div class="detail-step-num">Étape ${step.id} sur ${STEPS.length} · ${p.emoji} ${p.name}</div>
+          <div class="detail-title">${step.title}</div>
+          <span class="detail-stage-badge stage-badge-${step.stage}">${s.name}</span>
+        </div>
+      </div>
+      <div class="detail-body">${step.body}</div>
+      <div class="detail-hotspots">${hotspotsHTML}</div>
+      <div class="detail-nav">
+        ${i > 0 ? `<button class="btn-nav btn-prev" onclick="selectStep(${i-1})">← Étape précédente</button>` : ''}
+        <button class="btn-nav btn-quiz" onclick="openQuiz(${i})">❓ Question !</button>
+        ${i < STEPS.length-1
+          ? `<button class="btn-nav btn-next" onclick="advanceStep(${i})">Étape suivante →</button>`
+          : `<button class="btn-nav btn-next" onclick="advanceStep(${i})">🏆 Terminer !</button>`}
+      </div>
+    </div>
+  `;
+  // Mini-game button after step 8, 15, 22
+  if ([8, 15, 22].includes(i)) {
+    const nav = el.querySelector('.detail-nav');
+    const mgBtn = document.createElement('button');
+    mgBtn.className = 'btn-nav minigame-btn';
+    if (i === 8) { mgBtn.textContent = '🎮 Mini-jeu : Trier les déchets !'; mgBtn.onclick = openSortGame; }
+    if (i === 15) { mgBtn.textContent = '🧠 Mini-jeu : Memory du recyclage !'; mgBtn.onclick = openMemoryGame; }
+    if (i === 22) { mgBtn.textContent = '🎮 Mini-jeu : Trier encore !'; mgBtn.onclick = openSortGame; }
+    nav.insertBefore(mgBtn, nav.querySelector('.btn-quiz'));
+  }
+}
+
+function revealHotspot(el, stepIdx, hsIdx) {
+  if (el.classList.contains('revealed')) return;
+  el.classList.add('revealed');
+  addScore(5);
+  showToast('🔍 +5 points — Tu as découvert un secret !', 'info');
+}
+
+function advanceStep(i) {
+  completedSteps.add(STEPS[i].id);
+  addScore(10);
+  if (i === STEPS.length - 1) {
+    showVictory();
+  } else {
+    selectStep(i + 1);
+    showToast('✅ +10 points — Étape complétée !', 'success');
+  }
+}
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+function openQuiz(stepIdx) {
+  const step = STEPS[stepIdx];
+  currentQuiz = { stepIdx, answered: false, correct: false };
+
+  document.getElementById('quiz-modal-title').textContent = `❓ Question — Étape ${step.id}`;
+  document.getElementById('quiz-modal-question').textContent = step.quiz.q;
+
+  const opts = document.getElementById('quiz-options');
+  const letters = ['A','B','C','D'];
+  opts.innerHTML = step.quiz.opts.map((opt, i) => `
+    <button class="quiz-option" onclick="answerQuiz(${i}, ${step.quiz.ans}, '${escQuotes(step.quiz.explain)}')">
+      <span class="opt-letter">${letters[i]}</span>
+      <span>${opt}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('quiz-feedback').className = 'quiz-feedback';
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('modal-btn-continue').classList.remove('show');
+  document.getElementById('quiz-modal').classList.remove('hidden');
+}
+
+function escQuotes(s) { return s.replace(/'/g, "\\'").replace(/"/g, '\\"'); }
+
+function answerQuiz(chosen, correct, explain) {
+  if (currentQuiz.answered) return;
+  currentQuiz.answered = true;
+
+  const opts = document.querySelectorAll('.quiz-option');
+  opts.forEach(o => o.classList.add('answered'));
+
+  const isCorrect = chosen === correct;
+  opts[chosen].classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) opts[correct].classList.add('correct');
+
+  const fb = document.getElementById('quiz-feedback');
+  if (isCorrect) {
+    fb.textContent = '🎉 Bravo ! Bonne réponse ! ' + explain;
+    fb.className = 'quiz-feedback show success';
+    addScore(20);
+    showToast('🎉 Bonne réponse ! +20 points !', 'success');
+  } else {
+    fb.textContent = '💡 Pas tout à fait… ' + explain;
+    fb.className = 'quiz-feedback show fail';
+    showToast('💡 Pas cette fois, mais tu apprends !', 'error');
+  }
+  document.getElementById('modal-btn-continue').classList.add('show');
+}
+
+function closeQuiz() {
+  document.getElementById('quiz-modal').classList.add('hidden');
+}
+
+function closeQuizAndContinue() {
+  closeQuiz();
+}
+
+/* ============================================================
+   SORT MINI-GAME
+   ============================================================ */
+const SORT_ITEMS = [
+  { emoji:'🍶', label:'Bouteille plastique', bin:'jaune' },
+  { emoji:'🥤', label:'Canette aluminium',   bin:'jaune' },
+  { emoji:'📦', label:'Boîte carton',         bin:'jaune' },
+  { emoji:'🍷', label:'Bouteille en verre',  bin:'vert' },
+  { emoji:'🥛', label:'Brique de lait',       bin:'jaune' },
+  { emoji:'🗞️', label:'Journal',              bin:'jaune' },
+  { emoji:'🍌', label:'Peau de banane',       bin:'gris' },
+  { emoji:'💡', label:'Ampoule',              bin:'gris' },
+  { emoji:'🧴', label:'Flacon de shampooing', bin:'jaune' },
+];
+
+let sortState = { items: [], placed: {jaune:[], vert:[], gris:[]}, score: 0 };
+let draggedItem = null;
+
+function openSortGame() {
+  sortState = { items: shuffleArr([...SORT_ITEMS]), placed: {jaune:[], vert:[], gris:[]}, score:0 };
+  renderSortGame();
+  document.getElementById('minigame-modal').classList.remove('hidden');
+}
+
+function renderSortGame() {
+  document.getElementById('minigame-content').innerHTML = `
+    <div class="sort-game">
+      <div class="modal-title">🎮 Mini-jeu : Trie les déchets !</div>
+      <p class="sort-intro">Glisse chaque déchet dans le bon bac pour marquer des points !</p>
+      <div class="sort-items" id="sort-items-pool">
+        ${sortState.items.filter(item => !sortState.placed.jaune.find(p=>p.label===item.label) && !sortState.placed.vert.find(p=>p.label===item.label) && !sortState.placed.gris.find(p=>p.label===item.label))
+          .map((item, i) => `
+          <div class="sort-item" draggable="true"
+               data-label="${item.label}" data-bin="${item.bin}"
+               ondragstart="onDragStart(event)" ondragend="onDragEnd(event)">
+            ${item.emoji} ${item.label}
+          </div>`).join('')}
+      </div>
+      <div class="bins">
+        <div class="bin" id="bin-jaune" ondragover="onDragOver(event)" ondrop="onDrop(event,'jaune')" ondragleave="onDragLeave(event)">
+          <div class="bin-label" style="color:#ffd740">🟡 Bac Jaune</div>
+          <div class="bin-sub">Emballages plastique, métal, carton, papier</div>
+          <div class="bin-items" id="placed-jaune">
+            ${sortState.placed.jaune.map(p=>`<span class="bin-placed">${p.emoji}</span>`).join('')}
+          </div>
+        </div>
+        <div class="bin" id="bin-vert" ondragover="onDragOver(event)" ondrop="onDrop(event,'vert')" ondragleave="onDragLeave(event)">
+          <div class="bin-label" style="color:#69f0ae">🟢 Bac Vert</div>
+          <div class="bin-sub">Verre uniquement</div>
+          <div class="bin-items" id="placed-vert">
+            ${sortState.placed.vert.map(p=>`<span class="bin-placed">${p.emoji}</span>`).join('')}
+          </div>
+        </div>
+        <div class="bin" id="bin-gris" ondragover="onDragOver(event)" ondrop="onDrop(event,'gris')" ondragleave="onDragLeave(event)">
+          <div class="bin-label" style="color:#90a4ae">⚫ Bac Gris</div>
+          <div class="bin-sub">Déchets non recyclables</div>
+          <div class="bin-items" id="placed-gris">
+            ${sortState.placed.gris.map(p=>`<span class="bin-placed">${p.emoji}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="sort-score" id="sort-score"></div>
+    </div>
+  `;
+}
+
+function onDragStart(e) {
+  draggedItem = e.target;
+  draggedItem.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragEnd(e) {
+  if (draggedItem) draggedItem.classList.remove('dragging');
+  draggedItem = null;
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e, binKey) {
+  e.preventDefault();
+  const bin = document.getElementById('bin-' + binKey);
+  bin.classList.remove('drag-over');
+  if (!draggedItem) return;
+
+  const label = draggedItem.dataset.label;
+  const correctBin = draggedItem.dataset.bin;
+  const item = SORT_ITEMS.find(i => i.label === label);
+
+  draggedItem.classList.add('placed');
+
+  if (correctBin === binKey) {
+    bin.classList.add('correct-drop');
+    setTimeout(() => bin.classList.remove('correct-drop'), 600);
+    sortState.placed[binKey].push(item);
+    document.getElementById('placed-' + binKey).innerHTML += `<span class="bin-placed">${item.emoji}</span>`;
+    addScore(15);
+    showToast('✅ Bonne case ! +15 pts', 'success');
+  } else {
+    bin.classList.add('wrong-drop');
+    setTimeout(() => bin.classList.remove('wrong-drop'), 500);
+    showToast(`❌ Raté ! ${item.emoji} va dans le bac ${correctBin}`, 'error');
+    draggedItem.classList.remove('placed');
+    draggedItem.classList.remove('dragging');
+    draggedItem = null;
+    return;
+  }
+
+  draggedItem.classList.remove('dragging');
+  draggedItem = null;
+
+  // Check if all placed
+  const total = SORT_ITEMS.length;
+  const placed = sortState.placed.jaune.length + sortState.placed.vert.length + sortState.placed.gris.length;
+  const scoreEl = document.getElementById('sort-score');
+  if (placed === total) {
+    scoreEl.className = 'sort-score show win';
+    scoreEl.innerHTML = `🏆 Parfait ! Tu as tout bien trié ! Bravo Champion ! +${placed*15} pts bonus`;
+    addScore(50);
+  } else {
+    scoreEl.className = 'sort-score show partial';
+    scoreEl.innerHTML = `${placed}/${total} triés — Continue !`;
+    scoreEl.style.display = 'block';
+  }
+}
+
+/* ============================================================
+   MEMORY GAME
+   ============================================================ */
+const MEMORY_PAIRS = [
+  { emoji:'🍶', match:'♻️🍶', label:'Bouteille' },
+  { emoji:'🥤', match:'♻️🥤', label:'Canette' },
+  { emoji:'📦', match:'♻️📦', label:'Carton' },
+  { emoji:'🌿', match:'♻️🌿', label:'Nature' },
+  { emoji:'💧', match:'♻️💧', label:'Eau' },
+  { emoji:'⚡', match:'♻️⚡', label:'Énergie' },
+  { emoji:'🚲', match:'♻️🚲', label:'Vélo' },
+  { emoji:'👕', match:'♻️👕', label:'Pull' },
+];
+
+let memState = { cards: [], flipped: [], matched: new Set(), moves: 0, locked: false };
+
+function openMemoryGame() {
+  const allPairs = [...MEMORY_PAIRS.map(p=>({...p, id:'a'})), ...MEMORY_PAIRS.map(p=>({emoji:p.match, label:p.label+' recyclé', id:'b', match:p.emoji}))];
+  memState.cards = shuffleArr(allPairs.map((c,i) => ({...c, idx:i, revealed:false, matched:false})));
+  memState.flipped = [];
+  memState.matched = new Set();
+  memState.moves = 0;
+  memState.locked = false;
+  renderMemoryGame();
+  document.getElementById('minigame-modal').classList.remove('hidden');
+}
+
+function renderMemoryGame() {
+  document.getElementById('minigame-content').innerHTML = `
+    <div>
+      <div class="modal-title">🧠 Memory du Recyclage !</div>
+      <p class="sort-intro">Retrouve les paires objet / objet recyclé. ${MEMORY_PAIRS.length} paires à trouver !</p>
+      <div class="memory-status" id="mem-status">Mouvements : 0 | Paires : 0/${MEMORY_PAIRS.length}</div>
+      <div class="memory-grid" id="memory-grid">
+        ${memState.cards.map((c,i) => `
+          <div class="mem-card ${c.matched?'matched flipped':''}" data-idx="${i}" onclick="flipCard(${i})">
+            <span class="mem-card-front">♻️</span>
+            <span class="mem-card-back" style="${c.revealed||c.matched?'':'opacity:0'}">${c.emoji}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function flipCard(i) {
+  if (memState.locked) return;
+  const c = memState.cards[i];
+  if (c.matched || c.revealed) return;
+  if (memState.flipped.length >= 2) return;
+
+  c.revealed = true;
+  memState.flipped.push(i);
+  updateMemCard(i);
+
+  if (memState.flipped.length === 2) {
+    memState.moves++;
+    memState.locked = true;
+    const [a, b] = memState.flipped.map(idx => memState.cards[idx]);
+    const isMatch = (a.label.replace(' recyclé','') === b.label.replace(' recyclé','')) && (a.id !== b.id);
+
+    if (isMatch) {
+      setTimeout(() => {
+        memState.flipped.forEach(idx => { memState.cards[idx].matched = true; });
+        memState.matched.add(a.label.replace(' recyclé',''));
+        memState.flipped = [];
+        memState.locked = false;
+        addScore(25);
+        showToast('✅ Paire trouvée ! +25 pts', 'success');
+        updateMemGrid();
+        if (memState.matched.size === MEMORY_PAIRS.length) {
+          document.getElementById('mem-status').innerHTML = `🏆 Félicitations ! Toutes les paires trouvées en ${memState.moves} coups ! +100 pts bonus`;
+          addScore(100);
+        }
+      }, 600);
+    } else {
+      setTimeout(() => {
+        memState.flipped.forEach(idx => { memState.cards[idx].revealed = false; });
+        memState.flipped = [];
+        memState.locked = false;
+        updateMemGrid();
+      }, 900);
+    }
+    document.getElementById('mem-status').textContent = `Mouvements : ${memState.moves} | Paires : ${memState.matched.size}/${MEMORY_PAIRS.length}`;
+  }
+}
+
+function updateMemCard(i) {
+  const el = document.querySelector(`[data-idx="${i}"]`);
+  if (!el) return;
+  const c = memState.cards[i];
+  if (c.matched) { el.className = 'mem-card matched flipped'; }
+  else if (c.revealed) { el.className = 'mem-card flipped'; }
+  else { el.className = 'mem-card'; }
+  el.querySelector('.mem-card-back').style.opacity = (c.revealed || c.matched) ? '1' : '0';
+}
+
+function updateMemGrid() {
+  memState.cards.forEach((c, i) => updateMemCard(i));
+}
+
+function closeMinigame() {
+  document.getElementById('minigame-modal').classList.add('hidden');
+}
+
+/* ============================================================
+   SCORE & TOAST
+   ============================================================ */
+function addScore(pts) {
+  score += pts;
+  const badge = document.getElementById('score-badge');
+  if (badge) {
+    badge.textContent = '⭐ ' + score + ' pts';
+    badge.classList.remove('bump');
+    void badge.offsetWidth;
+    badge.classList.add('bump');
+  }
+}
+
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2800);
+}
+
+/* ============================================================
+   VICTORY
+   ============================================================ */
+function showVictory() {
+  const p = PRODUCTS[selectedProduct];
+  completedSteps.add(STEPS[STEPS.length-1].id);
+  document.getElementById('victory-score').textContent = '⭐ ' + score + ' points';
+  document.getElementById('victory-msg').textContent = `Tu as guidé ${p.emoji} ${p.name} à travers toutes les étapes du recyclage. Grâce à toi, elle a une toute nouvelle vie !`;
+  document.getElementById('diploma-product').textContent = p.emoji + ' ' + p.name;
+  showScreen('victory');
+  launchConfetti();
+  showToast('🏆 Victoire ! Félicitations Maître du Recyclage !', 'success');
+}
+
+function replay() {
+  selectedProduct = null;
+  document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('product-info-box').innerHTML = '<p style="color:var(--c-muted);font-weight:700;">👆 Clique sur un objet pour en savoir plus !</p>';
+  document.getElementById('product-info-box').style.borderColor = '';
+  document.getElementById('btn-start').classList.remove('visible');
+  showScreen('select');
+}
+
+/* ============================================================
+   CONFETTI
+   ============================================================ */
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#69f0ae','#29b6f6','#ffd740','#ff9100','#ce93d8','#ff5252'];
+  const pieces = Array.from({length:200}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    r: 4 + Math.random()*8,
+    d: 2 + Math.random()*3,
+    color: colors[Math.floor(Math.random()*colors.length)],
+    tilt: Math.random()*10-5,
+    tiltA: 0.1 + Math.random()*0.3,
+    tiltT: 0,
+  }));
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      p.tiltT += p.tiltA;
+      p.y += p.d;
+      p.x += Math.sin(p.tiltT) * 2;
+      p.tilt = Math.sin(p.tiltT) * 12;
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.tilt * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r);
+      ctx.restore();
+    });
+    frame++;
+    if (frame < 200) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function shuffleArr(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>
